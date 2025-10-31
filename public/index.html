@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vapi Web Calling</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <div class="container">
+      <div class="header-content">
+        <h1>AI Voice Agents</h1>
+        <div class="nav-buttons">
+          <button class="primary" id="addAgentBtn" onclick="openAddAgentModal()">
+            + Add Agent
+          </button>
+          <button class="secondary" onclick="window.location.href='/admin.html'">
+            Admin
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- Call Status Panel -->
+    <div id="callStatus" class="call-status">
+      <div class="call-status-header">
+        <h3 id="callStatusTitle">Call Active</h3>
+        <div class="status-indicator"></div>
+      </div>
+      <div id="callTranscript" class="call-transcript"></div>
+      <div class="call-actions">
+        <button class="end-call-button" onclick="endCall()">End Call</button>
+      </div>
+    </div>
+
+    <!-- Agents Grid -->
+    <div id="agentsContainer" class="agents-grid">
+      <div style="text-align: center; width: 100%;">
+        <p>Loading agents...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Agent Modal -->
+  <div id="addAgentModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Add New Agent</h2>
+        <button class="close-button" onclick="closeAddAgentModal()">×</button>
+      </div>
+      <form onsubmit="saveNewAgent(event)">
+        <div class="form-group">
+          <label for="agentName">Agent Name *</label>
+          <input type="text" id="agentName" name="name" required placeholder="e.g., Customer Support">
+        </div>
+        <div class="form-group">
+          <label for="agentDescription">Description</label>
+          <input type="text" id="agentDescription" name="description" placeholder="e.g., 24/7 customer support">
+        </div>
+        <div class="form-group">
+          <label for="agentSystemPrompt">System Prompt *</label>
+          <textarea id="agentSystemPrompt" name="systemPrompt" required placeholder="Instructions for the agent..."></textarea>
+        </div>
+        <div class="form-group">
+          <label for="agentFirstMessage">First Message</label>
+          <input type="text" id="agentFirstMessage" name="firstMessage" placeholder="e.g., Hello! How can I help?">
+        </div>
+        <div class="form-group">
+          <label for="agentVoiceId">Voice ID</label>
+          <input type="text" id="agentVoiceId" name="voiceId" placeholder="11Labs voice ID (default: 21m00Tcm4TlvDq8ikWAM)">
+        </div>
+        <div class="form-actions">
+          <button type="button" class="secondary" onclick="closeAddAgentModal()">Cancel</button>
+          <button type="submit" class="primary">Create Agent</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit Agent Modal -->
+  <div id="editAgentModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Edit Agent</h2>
+        <button class="close-button" onclick="closeEditAgentModal()">×</button>
+      </div>
+      <form onsubmit="saveEditedAgent(event)">
+        <input type="hidden" id="editAgentId" name="id">
+        <div class="form-group">
+          <label for="editAgentName">Agent Name *</label>
+          <input type="text" id="editAgentName" name="name" required>
+        </div>
+        <div class="form-group">
+          <label for="editAgentDescription">Description</label>
+          <input type="text" id="editAgentDescription" name="description">
+        </div>
+        <div class="form-group">
+          <label for="editAgentSystemPrompt">System Prompt *</label>
+          <textarea id="editAgentSystemPrompt" name="systemPrompt" required></textarea>
+        </div>
+        <div class="form-group">
+          <label for="editAgentFirstMessage">First Message</label>
+          <input type="text" id="editAgentFirstMessage" name="firstMessage">
+        </div>
+        <div class="form-group">
+          <label for="editAgentVoiceId">Voice ID</label>
+          <input type="text" id="editAgentVoiceId" name="voiceId">
+        </div>
+        <div class="form-actions">
+          <button type="button" class="secondary" onclick="closeEditAgentModal()">Cancel</button>
+          <button type="submit" class="primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Vapi Web SDK -->
+  <script type="module" src="app.js"></script>
+</body>
+</html>
