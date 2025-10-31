@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Voice Agents</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <div class="container">
+      <div class="header-content">
+        <div>
+          <h1>AI Voice Agents</h1>
+          <p id="clientInfo" style="color: var(--gray-500); font-size: 14px; margin: 5px 0 0 0;"></p>
+        </div>
+        <div class="nav-buttons">
+          <button class="secondary" onclick="handleLogout()">
+            Logout
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- Error Message Display -->
+    <div id="errorAlert" class="error-alert" style="display: none;">
+      <div class="error-alert-content">
+        <strong>⚠️ Error:</strong> <span id="errorMessage"></span>
+        <button class="error-alert-close" onclick="hideError()">×</button>
+      </div>
+    </div>
+
+    <!-- Call Status Panel -->
+    <div id="callStatus" class="call-status">
+      <div class="call-status-header">
+        <h3 id="callStatusTitle">Call Active</h3>
+        <div class="status-indicator"></div>
+      </div>
+      <div id="callTranscript" class="call-transcript"></div>
+      <div class="call-actions">
+        <button class="end-call-button" onclick="endCall()">End Call</button>
+      </div>
+    </div>
+
+    <!-- Agents Grid -->
+    <div id="agentsContainer" class="agents-grid">
+      <div style="text-align: center; width: 100%;">
+        <p>Loading agents...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Vapi Web SDK -->
+  <script type="module" src="app-client.js"></script>
+</body>
+</html>

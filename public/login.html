@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - AI Voice Agents</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .login-container {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .login-card {
+      background: white;
+      padding: 40px;
+      border-radius: 12px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      max-width: 400px;
+      width: 100%;
+    }
+
+    .login-header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .login-header h1 {
+      color: var(--primary);
+      font-size: 28px;
+      margin: 0 0 10px 0;
+    }
+
+    .login-header p {
+      color: var(--gray-500);
+      font-size: 14px;
+      margin: 0;
+    }
+
+    .login-form {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .login-form .form-group {
+      margin: 0;
+    }
+
+    .login-form label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 600;
+      color: var(--gray-700);
+    }
+
+    .login-form input {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid var(--gray-300);
+      border-radius: 6px;
+      font-size: 14px;
+      transition: border-color 0.3s;
+    }
+
+    .login-form input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+    }
+
+    .login-button {
+      background: var(--primary);
+      color: white;
+      padding: 12px;
+      border: none;
+      border-radius: 6px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .login-button:hover {
+      background: var(--primary-dark);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px rgba(99, 102, 241, 0.2);
+    }
+
+    .login-button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .error-message {
+      padding: 12px;
+      background: #fee;
+      color: var(--danger);
+      border: 1px solid #fcc;
+      border-radius: 6px;
+      font-size: 14px;
+      display: none;
+    }
+
+    .error-message.show {
+      display: block;
+    }
+
+    .loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .demo-info {
+      background: #f0f9ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 6px;
+      padding: 12px;
+      margin-top: 20px;
+      font-size: 13px;
+      color: #0369a1;
+    }
+
+    .demo-info strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .demo-info code {
+      display: block;
+      margin: 4px 0;
+      background: white;
+      padding: 4px 8px;
+      border-radius: 3px;
+      font-family: monospace;
+    }
+  </style>
+</head>
+<body>
+  <div class="login-container">
+    <div class="login-card">
+      <div class="login-header">
+        <h1>AI Voice Agents</h1>
+        <p>Sign in to access your agents</p>
+      </div>
+
+      <form id="loginForm" class="login-form" onsubmit="handleLogin(event)">
+        <div id="errorMessage" class="error-message"></div>
+
+        <div class="form-group">
+          <label for="clientId">Client ID</label>
+          <input
+            type="text"
+            id="clientId"
+            name="clientId"
+            placeholder="e.g., client-1"
+            required
+            autocomplete="off"
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input
+            type="password"
+            id="password"
+            name="password"
+            placeholder="Enter your password"
+            required
+            autocomplete="off"
+          >
+        </div>
+
+        <button type="submit" class="login-button" id="loginBtn">
+          Sign In
+        </button>
+      </form>
+
+      <div class="demo-info">
+        <strong>Demo Credentials:</strong>
+        <code>Client ID: client-1</code>
+        <code>Password: demo-password</code>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    async function handleLogin(event) {
+      event.preventDefault();
+
+      const clientId = document.getElementById('clientId').value.trim();
+      const password = document.getElementById('password').value;
+      const errorDiv = document.getElementById('errorMessage');
+      const loginBtn = document.getElementById('loginBtn');
+
+      // Clear previous errors
+      errorDiv.classList.remove('show');
+      errorDiv.textContent = '';
+
+      if (!clientId || !password) {
+        showError('Please enter both Client ID and password');
+        return;
+      }
+
+      try {
+        // Show loading state
+        loginBtn.disabled = true;
+        loginBtn.innerHTML = '<span class="loading"><span class="spinner"></span> Signing in...</span>';
+
+        const response = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            clientId: clientId,
+            password: password
+          })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || 'Login failed');
+        }
+
+        // Store token and redirect to main app
+        localStorage.setItem('authToken', data.token);
+        localStorage.setItem('clientId', data.clientId);
+        localStorage.setItem('clientName', data.clientName);
+
+        // Redirect to main app
+        window.location.href = '/app.html';
+
+      } catch (error) {
+        showError(error.message || 'Login failed. Please try again.');
+        loginBtn.disabled = false;
+        loginBtn.innerHTML = 'Sign In';
+      }
+    }
+
+    function showError(message) {
+      const errorDiv = document.getElementById('errorMessage');
+      errorDiv.textContent = message;
+      errorDiv.classList.add('show');
+    }
+
+    // Auto-fill demo credentials for testing (optional)
+    function fillDemoCredentials() {
+      document.getElementById('clientId').value = 'client-1';
+      document.getElementById('password').value = 'demo-password';
+    }
+
+    // Uncomment to auto-fill for development
+    // document.addEventListener('DOMContentLoaded', fillDemoCredentials);
+  </script>
+</body>
+</html>

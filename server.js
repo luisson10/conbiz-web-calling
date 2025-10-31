@@ -3,6 +3,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
 import dotenv from 'dotenv';
+import jwt from 'jsonwebtoken';
 
 dotenv.config();
 
@@ -11,167 +12,242 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const DATA_DIR = path.join(__dirname, 'data');
-const AGENTS_FILE = path.join(DATA_DIR, 'agents.json');
-
-// Ensure data directory exists
-if (!fs.existsSync(DATA_DIR)) {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-}
-
-// Ensure agents.json exists
-if (!fs.existsSync(AGENTS_FILE)) {
-  const defaultAgents = {
-    agents: [
-      {
-        id: 'agent-1',
-        name: 'Support Agent',
-        description: '24/7 customer support assistance',
-        systemPrompt: 'You are a helpful and professional customer support agent. Answer questions clearly and provide solutions to customer problems.',
-        voiceId: '21m00Tcm4TlvDq8ikWAM',
-        firstMessage: 'Hello! Thanks for contacting support. How can I help you today?',
-        model: 'gpt-4'
-      },
-      {
-        id: 'agent-2',
-        name: 'Sales Agent',
-        description: 'Help with product information and sales',
-        systemPrompt: 'You are an enthusiastic and knowledgeable sales agent. Help customers learn about our products and services. Be friendly and answer any questions they have.',
-        voiceId: 'z9f51g6pIlharuA4eyWr',
-        firstMessage: 'Hi there! Welcome! I\'m here to help you learn about our amazing products. What interests you?',
-        model: 'gpt-4'
-      },
-      {
-        id: 'agent-3',
-        name: 'Scheduling Agent',
-        description: 'Schedule appointments and meetings',
-        systemPrompt: 'You are a professional scheduling assistant. Help customers find available times and book appointments. Be polite and efficient.',
-        voiceId: '8YlLYLuEBZEh1rBMd5Ty',
-        firstMessage: 'Hello! I can help you schedule an appointment. What time works best for you?',
-        model: 'gpt-4'
-      }
-    ]
-  };
-  fs.writeFileSync(AGENTS_FILE, JSON.stringify(defaultAgents, null, 2));
-}
+const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-production';
 
 // Middleware
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Load agents from file
-function loadAgents() {
+// ===============================================================================
+// CONFIGURATION PARSING FROM .ENV
+// ===============================================================================
+
+// Parse clients from environment variables
+function parseClientsFromEnv() {
+  const clients = {};
+
+  // Find all CLIENT_X_NAME variables
+  const clientMatches = Object.keys(process.env).filter(key =>
+    key.match(/^CLIENT_\d+_NAME$/)
+  );
+
+  clientMatches.forEach(nameKey => {
+    const clientNum = nameKey.match(/CLIENT_(\d+)_NAME/)[1];
+    const clientId = `client-${clientNum}`;
+
+    const name = process.env[`CLIENT_${clientNum}_NAME`];
+    const password = process.env[`CLIENT_${clientNum}_PASSWORD`];
+    const agentString = process.env[`CLIENT_${clientNum}_AGENTS`];
+
+    if (name && password && agentString) {
+      clients[clientId] = {
+        clientId: clientId,
+        name: name,
+        password: password,
+        agents: agentString.split(',').map(a => a.trim())
+      };
+    }
+  });
+
+  return clients;
+}
+
+// Parse agents from environment variables
+function parseAgentsFromEnv() {
+  const agents = {};
+
+  // Find all AGENT_X_NAME variables
+  const agentMatches = Object.keys(process.env).filter(key =>
+    key.match(/^AGENT_\w+_NAME$/)
+  );
+
+  agentMatches.forEach(nameKey => {
+    const agentId = nameKey.match(/AGENT_(\w+)_NAME/)[1].toLowerCase();
+    const agentKeyPrefix = `AGENT_${agentId.toUpperCase()}`;
+
+    const name = process.env[`${agentKeyPrefix}_NAME`];
+    const sipUri = process.env[`${agentKeyPrefix}_SIP_URI`] || '';
+    const n8nWebhook = process.env[`${agentKeyPrefix}_N8N_WEBHOOK`];
+
+    if (name && n8nWebhook) {
+      agents[`agent-${agentId}`] = {
+        id: `agent-${agentId}`,
+        name: name,
+        sipUri: sipUri.replace('@sip.vapi.ai', '') || '', // Remove @sip.vapi.ai suffix for display
+        n8nWebhook: n8nWebhook
+      };
+    }
+  });
+
+  return agents;
+}
+
+// Load configuration
+const CLIENTS = parseClientsFromEnv();
+const AGENTS = parseAgentsFromEnv();
+
+console.log('✓ Loaded', Object.keys(CLIENTS).length, 'clients');
+console.log('✓ Loaded', Object.keys(AGENTS).length, 'agents');
+
+if (Object.keys(CLIENTS).length === 0) {
+  console.warn('⚠ No clients configured. Add CLIENT_X_NAME, CLIENT_X_PASSWORD, CLIENT_X_AGENTS to .env');
+}
+
+if (Object.keys(AGENTS).length === 0) {
+  console.warn('⚠ No agents configured. Add AGENT_X_NAME, AGENT_X_SIP_URI, AGENT_X_N8N_WEBHOOK to .env');
+}
+
+// ===============================================================================
+// AUTHENTICATION MIDDLEWARE
+// ===============================================================================
+
+function verifyToken(req, res, next) {
+  const token = req.headers.authorization?.split(' ')[1];
+
+  if (!token) {
+    return res.status(401).json({ error: 'No token provided' });
+  }
+
   try {
-    const data = fs.readFileSync(AGENTS_FILE, 'utf8');
-    return JSON.parse(data).agents || [];
+    const decoded = jwt.verify(token, JWT_SECRET);
+    req.clientId = decoded.clientId;
+    next();
   } catch (error) {
-    console.error('Error loading agents:', error);
-    return [];
+    return res.status(401).json({ error: 'Invalid token' });
   }
 }
 
-// Save agents to file
-function saveAgents(agents) {
-  try {
-    fs.writeFileSync(AGENTS_FILE, JSON.stringify({ agents }, null, 2));
-    return true;
-  } catch (error) {
-    console.error('Error saving agents:', error);
-    return false;
+// ===============================================================================
+// AUTHENTICATION ROUTES
+// ===============================================================================
+
+// Login endpoint
+app.post('/api/auth/login', (req, res) => {
+  const { clientId, password } = req.body;
+
+  if (!clientId || !password) {
+    return res.status(400).json({ error: 'Client ID and password are required' });
   }
-}
 
-// API Routes
+  const client = CLIENTS[clientId];
 
-// Get all agents
-app.get('/api/agents', (req, res) => {
-  const agents = loadAgents();
-  res.json(agents);
+  if (!client) {
+    return res.status(401).json({ error: 'Invalid client ID' });
+  }
+
+  if (client.password !== password) {
+    return res.status(401).json({ error: 'Invalid password' });
+  }
+
+  // Get agents for this client
+  const clientAgents = client.agents
+    .map(agentId => AGENTS[agentId])
+    .filter(agent => agent); // Filter out any undefined agents
+
+  if (clientAgents.length === 0) {
+    return res.status(500).json({ error: 'No agents configured for this client' });
+  }
+
+  // Create JWT token
+  const token = jwt.sign(
+    { clientId: clientId, name: client.name },
+    JWT_SECRET,
+    { expiresIn: '24h' }
+  );
+
+  res.json({
+    token: token,
+    clientId: clientId,
+    clientName: client.name,
+    agents: clientAgents
+  });
 });
 
-// Get single agent
-app.get('/api/agents/:id', (req, res) => {
-  const agents = loadAgents();
-  const agent = agents.find(a => a.id === req.params.id);
+// ===============================================================================
+// AGENT ROUTES (AUTHENTICATED)
+// ===============================================================================
+
+// Get agents for authenticated client
+app.get('/api/clients/agents', verifyToken, (req, res) => {
+  const client = CLIENTS[req.clientId];
+
+  if (!client) {
+    return res.status(404).json({ error: 'Client not found' });
+  }
+
+  const clientAgents = client.agents
+    .map(agentId => AGENTS[agentId])
+    .filter(agent => agent);
+
+  res.json(clientAgents);
+});
+
+// Get single agent for authenticated client
+app.get('/api/clients/agents/:agentId', verifyToken, (req, res) => {
+  const client = CLIENTS[req.clientId];
+
+  if (!client) {
+    return res.status(404).json({ error: 'Client not found' });
+  }
+
+  if (!client.agents.includes(req.params.agentId)) {
+    return res.status(403).json({ error: 'Access denied to this agent' });
+  }
+
+  const agent = AGENTS[req.params.agentId];
+
   if (!agent) {
     return res.status(404).json({ error: 'Agent not found' });
   }
+
   res.json(agent);
 });
 
-// Create new agent
-app.post('/api/agents', (req, res) => {
-  const { name, description, systemPrompt, voiceId, firstMessage, model } = req.body;
+// Get n8n webhook URL for agent
+app.post('/api/clients/call/start', verifyToken, (req, res) => {
+  const { agentId } = req.body;
+  const client = CLIENTS[req.clientId];
 
-  if (!name || !systemPrompt) {
-    return res.status(400).json({ error: 'Name and systemPrompt are required' });
+  if (!client) {
+    return res.status(404).json({ error: 'Client not found' });
   }
 
-  const agents = loadAgents();
-  const newAgent = {
-    id: `agent-${Date.now()}`,
-    name,
-    description: description || '',
-    systemPrompt,
-    voiceId: voiceId || '21m00Tcm4TlvDq8ikWAM',
-    firstMessage: firstMessage || 'Hello! How can I help you?',
-    model: model || 'gpt-4'
-  };
-
-  agents.push(newAgent);
-  if (saveAgents(agents)) {
-    res.status(201).json(newAgent);
-  } else {
-    res.status(500).json({ error: 'Failed to save agent' });
+  if (!client.agents.includes(agentId)) {
+    return res.status(403).json({ error: 'Access denied to this agent' });
   }
-});
 
-// Update agent
-app.put('/api/agents/:id', (req, res) => {
-  const { name, description, systemPrompt, voiceId, firstMessage, model } = req.body;
-  const agents = loadAgents();
-  const index = agents.findIndex(a => a.id === req.params.id);
+  const agent = AGENTS[agentId];
 
-  if (index === -1) {
+  if (!agent) {
     return res.status(404).json({ error: 'Agent not found' });
   }
 
-  agents[index] = {
-    ...agents[index],
-    ...(name && { name }),
-    ...(description !== undefined && { description }),
-    ...(systemPrompt && { systemPrompt }),
-    ...(voiceId && { voiceId }),
-    ...(firstMessage && { firstMessage }),
-    ...(model && { model })
-  };
-
-  if (saveAgents(agents)) {
-    res.json(agents[index]);
-  } else {
-    res.status(500).json({ error: 'Failed to update agent' });
-  }
+  // Return agent info including n8n webhook URL
+  res.json({
+    agentId: agentId,
+    agentName: agent.name,
+    n8nWebhook: agent.n8nWebhook,
+    clientId: req.clientId,
+    clientName: client.name
+  });
 });
 
-// Delete agent
-app.delete('/api/agents/:id', (req, res) => {
-  const agents = loadAgents();
-  const index = agents.findIndex(a => a.id === req.params.id);
+// ===============================================================================
+// REDIRECT ROUTES
+// ===============================================================================
 
-  if (index === -1) {
-    return res.status(404).json({ error: 'Agent not found' });
-  }
-
-  const deleted = agents.splice(index, 1);
-  if (saveAgents(agents)) {
-    res.json(deleted[0]);
-  } else {
-    res.status(500).json({ error: 'Failed to delete agent' });
-  }
+// Redirect root to login
+app.get('/', (req, res) => {
+  res.redirect('/login.html');
 });
 
 // Start server
 app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-  console.log(`Open http://localhost:${PORT} in your browser`);
+  console.log(`\n${'='.repeat(70)}`);
+  console.log(`  🚀 Vapi Multi-Tenant Web Calling Server`);
+  console.log(`${'='.repeat(70)}`);
+  console.log(`  Server running on port ${PORT}`);
+  console.log(`  Login: http://localhost:${PORT}/login.html`);
+  console.log(`  App: http://localhost:${PORT}/app.html`);
+  console.log(`${'='.repeat(70)}\n`);
 });
