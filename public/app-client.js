@@ -39,9 +39,19 @@ function handleLogout() {
 // ===============================================================================
 
 function initializeVapi() {
+  // Wait for Vapi SDK to be loaded from CDN
+  if (!window.VapiLoaded || !window.vapiSDK) {
+    console.log('Waiting for Vapi SDK to load from CDN...');
+    setTimeout(initializeVapi, 100);
+    return;
+  }
+
   try {
     console.log('Initializing Vapi SDK with public key');
-    vapi = new window.Vapi(VAPI_PUBLIC_KEY);
+    vapi = window.vapiSDK.run({
+      apiKey: VAPI_PUBLIC_KEY,
+      config: {}
+    });
     setupVapiEventListeners();
     console.log('✓ Vapi SDK initialized successfully');
   } catch (error) {

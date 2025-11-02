@@ -52,10 +52,28 @@
     </div>
   </div>
 
-  <!-- Vapi Web SDK from npm package CDN -->
-  <script src="https://unpkg.com/@vapi-ai/web@latest/dist/bundle.js"></script>
+  <!-- Vapi Web SDK - Initialize via inline script -->
+  <script>
+    var vapiInstance = null;
+    const vapiPublicKey = '1d137768-5f18-4916-acbc-ad4241b2524d';
 
-  <!-- App Logic (must be loaded after Vapi SDK) -->
+    (function (d, t) {
+      var g = document.createElement(t),
+        s = d.getElementsByTagName(t)[0];
+      g.src = 'https://cdn.jsdelivr.net/gh/VapiAI/html-script-tag@latest/dist/assets/index.js';
+      g.defer = true;
+      g.async = true;
+      s.parentNode.insertBefore(g, s);
+
+      g.onload = function () {
+        // Make Vapi available globally for our app
+        window.VapiLoaded = true;
+        console.log('✓ Vapi SDK loaded from CDN');
+      };
+    })(document, 'script');
+  </script>
+
+  <!-- App Logic (loaded after Vapi SDK) -->
   <script src="app-client.js"></script>
 </body>
 </html>
