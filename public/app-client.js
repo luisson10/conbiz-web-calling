@@ -4,6 +4,7 @@ const VAPI_PUBLIC_KEY = '1d137768-5f18-4916-acbc-ad4241b2524d';
 
 // Global state
 let vapi = null;
+let vapiReady = false;
 let authToken = null;
 let clientId = null;
 let clientName = null;
@@ -43,12 +44,16 @@ function initializeVapi() {
   try {
     // Wait for Vapi SDK to be available from CDN
     if (!window.Vapi) {
+      console.log('Waiting for Vapi SDK to load from CDN...');
       setTimeout(initializeVapi, 100);
       return;
     }
+
+    console.log('Creating Vapi instance with public key');
     vapi = new window.Vapi(VAPI_PUBLIC_KEY);
     setupVapiEventListeners();
-    console.log('Vapi SDK initialized successfully');
+    vapiReady = true;
+    console.log('✓ Vapi SDK initialized successfully');
   } catch (error) {
     console.error('Failed to initialize Vapi:', error);
     showError('Failed to initialize Vapi. Please refresh the page.');
@@ -124,8 +129,8 @@ function updateClientInfo() {
 // ===============================================================================
 
 async function startCall(agentId) {
-  if (!vapi) {
-    showError('Vapi SDK not initialized');
+  if (!vapiReady || !vapi) {
+    showError('Vapi SDK is still initializing. Please wait a moment and try again.');
     return;
   }
 
