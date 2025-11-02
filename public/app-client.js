@@ -1,10 +1,8 @@
-// Vapi Web SDK is loaded via CDN in HTML (see app.html)
 // Configuration
 const VAPI_PUBLIC_KEY = '1d137768-5f18-4916-acbc-ad4241b2524d';
 
 // Global state
 let vapi = null;
-let vapiReady = false;
 let authToken = null;
 let clientId = null;
 let clientName = null;
@@ -42,17 +40,9 @@ function handleLogout() {
 
 function initializeVapi() {
   try {
-    // Wait for Vapi SDK to be available from CDN
-    if (!window.Vapi) {
-      console.log('Waiting for Vapi SDK to load from CDN...');
-      setTimeout(initializeVapi, 100);
-      return;
-    }
-
-    console.log('Creating Vapi instance with public key');
+    console.log('Initializing Vapi SDK with public key');
     vapi = new window.Vapi(VAPI_PUBLIC_KEY);
     setupVapiEventListeners();
-    vapiReady = true;
     console.log('✓ Vapi SDK initialized successfully');
   } catch (error) {
     console.error('Failed to initialize Vapi:', error);
@@ -74,6 +64,14 @@ function setupVapiEventListeners() {
     isCallActive = false;
     updateCallStatus();
     clearTranscript();
+  });
+
+  vapi.on('speech-start', () => {
+    console.log('Speech started');
+  });
+
+  vapi.on('speech-end', () => {
+    console.log('Speech ended');
   });
 
   vapi.on('message', (message) => {
@@ -129,8 +127,8 @@ function updateClientInfo() {
 // ===============================================================================
 
 async function startCall(agentId) {
-  if (!vapiReady || !vapi) {
-    showError('Vapi SDK is still initializing. Please wait a moment and try again.');
+  if (!vapi) {
+    showError('Vapi SDK not initialized. Please refresh the page.');
     return;
   }
 
@@ -309,10 +307,14 @@ function escapeHtml(text) {
 // ===============================================================================
 
 document.addEventListener('DOMContentLoaded', () => {
+  console.log('Page loaded, checking authentication...');
+
   // Check authentication
   if (!checkAuth()) {
     return;
   }
+
+  console.log('Authentication OK, initializing...');
 
   // Initialize Vapi
   initializeVapi();
