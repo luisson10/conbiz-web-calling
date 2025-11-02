@@ -1,5 +1,4 @@
-import Vapi from '@vapi-ai/web';
-
+// Vapi Web SDK is loaded via CDN in HTML (see app.html)
 // Configuration
 const VAPI_PUBLIC_KEY = '1d137768-5f18-4916-acbc-ad4241b2524d';
 
@@ -42,7 +41,12 @@ function handleLogout() {
 
 function initializeVapi() {
   try {
-    vapi = new Vapi(VAPI_PUBLIC_KEY);
+    // Wait for Vapi SDK to be available from CDN
+    if (!window.Vapi) {
+      setTimeout(initializeVapi, 100);
+      return;
+    }
+    vapi = new window.Vapi(VAPI_PUBLIC_KEY);
     setupVapiEventListeners();
     console.log('Vapi SDK initialized successfully');
   } catch (error) {
