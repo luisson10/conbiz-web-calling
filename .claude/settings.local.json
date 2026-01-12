@@ -11,7 +11,9 @@
       "Bash(git commit:*)",
       "Bash(timeout 8s npm start)",
       "Bash(curl:*)",
-      "Bash(TOKEN=\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJjbGllbnRJZCI6ImNsaWVudC0xIiwibmFtZSI6IkRlbW8gQ2xpZW50IiwiaWF0IjoxNzYyMDUwODAwLCJleHAiOjE3NjIxMzcyMDB9.L87BLZ-EvyKlWpiLkYUP1itzOcKlEV16evwwCNjxyRo\")"
+      "Bash(TOKEN=\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJjbGllbnRJZCI6ImNsaWVudC0xIiwibmFtZSI6IkRlbW8gQ2xpZW50IiwiaWF0IjoxNzYyMDUwODAwLCJleHAiOjE3NjIxMzcyMDB9.L87BLZ-EvyKlWpiLkYUP1itzOcKlEV16evwwCNjxyRo\")",
+      "Bash(timeout 5 powershell:*)",
+      "Bash(findstr:*)"
     ],
     "deny": [],
     "ask": []

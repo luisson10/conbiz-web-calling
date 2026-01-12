@@ -8,6 +8,8 @@ let clientId = null;
 let clientName = null;
 let agents = [];
 let isCallActive = false;
+let currentAgentId = null;
+let currentAgent = null;
 
 // ===============================================================================
 // AUTHENTICATION
@@ -38,26 +40,63 @@ function handleLogout() {
 // VAPI SDK INITIALIZATION
 // ===============================================================================
 
-function initializeVapi() {
+function initializeVapi(assistantConfig) {
   // Wait for Vapi SDK to be loaded from CDN
   if (!window.VapiLoaded || !window.vapiSDK) {
     console.log('Waiting for Vapi SDK to load from CDN...');
-    setTimeout(initializeVapi, 100);
+    setTimeout(() => initializeVapi(assistantConfig), 100);
     return;
   }
 
   try {
-    console.log('Initializing Vapi SDK with public key');
-    vapi = window.vapiSDK.run({
+    console.log('Initializing Vapi SDK with assistant config');
+
+    // Extract the assistant object from the webhook response
+    const assistantObject = assistantConfig.assistant || assistantConfig;
+
+    // Configure button to render in sidebar container
+    const vapiConfig = {
       apiKey: VAPI_PUBLIC_KEY,
-      config: {}
-    });
+      assistant: assistantObject,
+      buttonConfig: {
+        position: 'bottom-left',
+        offset: '20px',
+        width: '56px',
+        height: '56px'
+      }
+    };
+
+    vapi = window.vapiSDK.run(vapiConfig);
     setupVapiEventListeners();
     console.log('✓ Vapi SDK initialized successfully');
+
+    // Move Vapi button to sidebar container after rendering
+    moveVapiButtonToContainer();
   } catch (error) {
     console.error('Failed to initialize Vapi:', error);
-    showError('Failed to initialize Vapi. Please refresh the page.');
+    showError('Failed to initialize Vapi: ' + error.message);
   }
+}
+
+function moveVapiButtonToContainer() {
+  // Wait for Vapi button to be created in the DOM
+  const checkButton = setInterval(() => {
+    // Look for Vapi button in the page (usually has aria-label or specific classes)
+    const vapiButton = document.querySelector('[aria-label*="vapi"], [aria-label*="Vapi"], .vapi-button, button[onclick*="vapi"]');
+
+    if (vapiButton) {
+      clearInterval(checkButton);
+      console.log('Found Vapi button, moving to container');
+      const container = document.getElementById('vapiButtonContainer');
+      if (container) {
+        container.appendChild(vapiButton);
+        console.log('✓ Vapi button moved to sidebar');
+      }
+    }
+  }, 100);
+
+  // Stop checking after 5 seconds
+  setTimeout(() => clearInterval(checkButton), 5000);
 }
 
 function setupVapiEventListeners() {
@@ -137,11 +176,6 @@ function updateClientInfo() {
 // ===============================================================================
 
 async function startCall(agentId) {
-  if (!vapi) {
-    showError('Vapi SDK not initialized. Please refresh the page.');
-    return;
-  }
-
   if (isCallActive) {
     showError('A call is already active. Please end it first.');
     return;
@@ -152,6 +186,11 @@ async function startCall(agentId) {
     showError('Agent not found');
     return;
   }
+
+  // Store current agent and open sidebar
+  currentAgentId = agentId;
+  currentAgent = agent;
+  openSidebar(agent.name);
 
   try {
     console.log('Fetching agent configuration from n8n for:', agentId);
@@ -196,12 +235,25 @@ async function startCall(agentId) {
 
     const assistantConfig = await n8nResponse.json();
 
-    console.log('Starting call with config from n8n');
+    console.log('Initializing Vapi with assistant config');
 
-    // Start the call with config from n8n
-    await vapi.start(assistantConfig);
+    // Initialize Vapi with the assistant config (this will create the instance and button)
+    initializeVapi(assistantConfig);
 
-    console.log('Call started successfully');
+    console.log('Waiting for Vapi to be ready...');
+
+    // Wait for vapi instance to be created
+    let attempts = 0;
+    while (!vapi && attempts < 20) {
+      await new Promise(resolve => setTimeout(resolve, 100));
+      attempts++;
+    }
+
+    if (!vapi) {
+      throw new Error('Vapi SDK failed to initialize');
+    }
+
+    console.log('Vapi ready, button is in sidebar. User can now start the call.');
   } catch (error) {
     console.error('Failed to start call:', error);
     showError('Failed to start call: ' + (error.message || 'Unknown error'));
@@ -219,6 +271,7 @@ function endCall() {
     console.log('Call ended');
     isCallActive = false;
     updateCallStatus();
+    clearTranscript();
   } catch (error) {
     console.error('Error ending call:', error);
     showError('Error ending call: ' + error.message);
@@ -226,20 +279,65 @@ function endCall() {
 }
 
 // ===============================================================================
-// UI MANAGEMENT
+// UI MANAGEMENT - SIDEBAR
 // ===============================================================================
 
-function updateCallStatus() {
-  const callStatusDiv = document.getElementById('callStatus');
+function openSidebar(agentName) {
+  const sidebar = document.getElementById('callSidebar');
+  const sidebarAgentName = document.getElementById('sidebarAgentName');
+  const statusDot = document.getElementById('statusDot');
+  const callStatusText = document.getElementById('callStatusText');
+
+  sidebarAgentName.textContent = agentName || 'Agent Call';
+  statusDot.classList.remove('active');
+  callStatusText.textContent = 'Ready to start call';
+
+  sidebar.classList.add('open');
+  console.log('Sidebar opened for agent:', agentName);
+}
+
+function closeSidebar() {
+  const sidebar = document.getElementById('callSidebar');
+  sidebar.classList.remove('open');
+
+  // If a call is active, end it
   if (isCallActive) {
-    callStatusDiv.classList.add('active');
+    endCall();
+  }
+
+  // Reset transcript
+  clearTranscript();
+  currentAgentId = null;
+  currentAgent = null;
+
+  console.log('Sidebar closed');
+}
+
+function updateCallStatus() {
+  const statusDot = document.getElementById('statusDot');
+  const callStatusText = document.getElementById('callStatusText');
+  const endCallBtn = document.getElementById('endCallBtn');
+
+  if (isCallActive) {
+    statusDot.classList.add('active');
+    callStatusText.textContent = 'Call in progress...';
+    if (endCallBtn) endCallBtn.style.display = 'flex';
   } else {
-    callStatusDiv.classList.remove('active');
+    statusDot.classList.remove('active');
+    callStatusText.textContent = 'Call ended';
+    if (endCallBtn) endCallBtn.style.display = 'none';
   }
 }
 
 function addTranscriptLine(role, text) {
   const transcript = document.getElementById('callTranscript');
+
+  // Remove placeholder if this is the first message
+  const placeholder = transcript.querySelector('.transcript-placeholder');
+  if (placeholder) {
+    placeholder.remove();
+  }
+
   const line = document.createElement('div');
   line.className = `transcript-line ${role.toLowerCase()}`;
   line.textContent = `${role}: ${text}`;
@@ -249,7 +347,7 @@ function addTranscriptLine(role, text) {
 
 function clearTranscript() {
   const transcript = document.getElementById('callTranscript');
-  transcript.innerHTML = '';
+  transcript.innerHTML = '<p class="transcript-placeholder">Waiting for conversation...</p>';
 }
 
 function renderAgents() {
@@ -324,10 +422,7 @@ document.addEventListener('DOMContentLoaded', () => {
     return;
   }
 
-  console.log('Authentication OK, initializing...');
-
-  // Initialize Vapi
-  initializeVapi();
+  console.log('Authentication OK, loading agents...');
 
   // Load agents
   loadAgents();

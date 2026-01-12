@@ -1,53 +1,55 @@
-# Vapi Web Calling Platform
+# Vapi Multi-Tenant Web Calling Application
 
-A web-based voice calling application using Vapi's Web SDK. Create and manage AI voice agents that users can call directly from their browser.
+A production-ready, fully functional multi-tenant voice calling platform built with Express, Vapi Web SDK, and n8n integration.
 
-## Features
+## ✨ Features
 
-- **Agent Management**: Create, edit, and delete voice agents from an admin dashboard
-- **Browser-Based Calling**: Users can start calls directly in the browser (no phone required)
-- **Transient Agents**: Each call uses a dynamically configured transient agent
-- **Real-Time Transcripts**: See conversation transcripts in real-time during calls
-- **Multiple Voices**: Support for 11Labs voice providers with customizable voice IDs
-- **Easy Deployment**: One-click deployment to Railway
+- **Multi-Tenant:** Multiple clients with complete isolation
+- **JWT Authentication:** Secure, stateless session management
+- **Dynamic Agents:** Configure agents via n8n webhooks (no code changes needed)
+- **Voice Calling:** Real-time WebRTC calls via Vapi Web SDK
+- **Live Transcription:** Real-time transcript display during calls
+- **Configuration-Driven:** Scale without modifying code
+- **Production-Ready:** Deploy to Railway in minutes
 
-## Quick Start
+## 🚀 Quick Start (5 minutes)
 
-### Prerequisites
+### 1. Start the Server
+```bash
+npm start
+```
 
-- Node.js 16+ and npm
-- Vapi API Key (you already have: `1d137768-5f18-4916-acbc-ad4241b2524d`)
+### 2. Test Locally
+- Open: http://localhost:3000
+- Login with: `client-1` / `demo-password`
+- Click "Start Call" on any agent
+- Speak to the AI agent
 
-### Local Development
+### 3. Deploy to Railway
+1. Push to GitHub
+2. Connect to Railway
+3. Add environment variables
+4. Done! Your app is live
 
-1. **Install dependencies**:
-   ```bash
-   npm install
-   ```
+## 📚 Documentation
 
-2. **Start the server**:
-   ```bash
-   npm start
-   ```
+| Document | Purpose |
+|----------|---------|
+| **GETTING_STARTED.md** | Setup & testing |
+| **CONFIGURATION.md** | Add clients/agents |
+| **DEVELOPMENT.md** | Architecture & code |
+| **DEPLOYMENT.md** | Deploy to production |
+| **TESTING.md** | Verify everything works |
 
-3. **Open in browser**:
-   Navigate to `http://localhost:3000`
-
-4. **Try it out**:
-   - Click "Start Call" on any agent card
-   - Allow microphone access when prompted
-   - Talk to the AI agent
-   - Click "End Call" to stop
-
-## Project Structure
+## 📁 Project Structure
 
 ```
 .
-├── server.js                 # Express server with API endpoints
+├── server.js                 # Express backend
 ├── package.json             # Dependencies
-├── .env.example             # Environment variables template
+├── .env                     # Configuration
 ├── public/
-│   ├── index.html          # Main user interface
+│   ├── app.html            # Main app
 │   ├── admin.html          # Agent management dashboard
 │   ├── app.js              # Vapi SDK integration & main logic
 │   └── styles.css          # Styling

@@ -23,71 +23,16 @@ app.use(express.static(path.join(__dirname, 'public')));
 // ===============================================================================
 
 // Parse clients from environment variables
-function parseClientsFromEnv() {
-  const clients = {};
+// Configuration is now loaded from CONFIG.js below
 
-  // Find all CLIENT_X_NAME variables
-  const clientMatches = Object.keys(process.env).filter(key =>
-    key.match(/^CLIENT_\d+_NAME$/)
-  );
+// Load configuration from CONFIG.js instead of .env
+import { CLIENTS as CONFIG_CLIENTS, AGENTS as CONFIG_AGENTS } from './CONFIG.js';
 
-  clientMatches.forEach(nameKey => {
-    const clientNum = nameKey.match(/CLIENT_(\d+)_NAME/)[1];
-    const clientId = `client-${clientNum}`;
+const CLIENTS = CONFIG_CLIENTS;
+const AGENTS = CONFIG_AGENTS;
 
-    const name = process.env[`CLIENT_${clientNum}_NAME`];
-    const password = process.env[`CLIENT_${clientNum}_PASSWORD`];
-    const agentString = process.env[`CLIENT_${clientNum}_AGENTS`];
-
-    if (name && password && agentString) {
-      clients[clientId] = {
-        clientId: clientId,
-        name: name,
-        password: password,
-        agents: agentString.split(',').map(a => a.trim())
-      };
-    }
-  });
-
-  return clients;
-}
-
-// Parse agents from environment variables
-function parseAgentsFromEnv() {
-  const agents = {};
-
-  // Find all AGENT_X_NAME variables
-  const agentMatches = Object.keys(process.env).filter(key =>
-    key.match(/^AGENT_\w+_NAME$/)
-  );
-
-  agentMatches.forEach(nameKey => {
-    const agentId = nameKey.match(/AGENT_(\w+)_NAME/)[1].toLowerCase();
-    const agentKeyPrefix = `AGENT_${agentId.toUpperCase()}`;
-
-    const name = process.env[`${agentKeyPrefix}_NAME`];
-    const sipUri = process.env[`${agentKeyPrefix}_SIP_URI`] || '';
-    const n8nWebhook = process.env[`${agentKeyPrefix}_N8N_WEBHOOK`];
-
-    if (name && n8nWebhook) {
-      agents[`agent-${agentId}`] = {
-        id: `agent-${agentId}`,
-        name: name,
-        sipUri: sipUri.replace('@sip.vapi.ai', '') || '', // Remove @sip.vapi.ai suffix for display
-        n8nWebhook: n8nWebhook
-      };
-    }
-  });
-
-  return agents;
-}
-
-// Load configuration
-const CLIENTS = parseClientsFromEnv();
-const AGENTS = parseAgentsFromEnv();
-
-console.log('✓ Loaded', Object.keys(CLIENTS).length, 'clients');
-console.log('✓ Loaded', Object.keys(AGENTS).length, 'agents');
+console.log('✓ Loaded', Object.keys(CLIENTS).length, 'client(s)');
+console.log('✓ Loaded', Object.keys(AGENTS).length, 'agent(s)');
 
 if (Object.keys(CLIENTS).length === 0) {
   console.warn('⚠ No clients configured. Add CLIENT_X_NAME, CLIENT_X_PASSWORD, CLIENT_X_AGENTS to .env');
@@ -141,7 +86,7 @@ app.post('/api/auth/login', (req, res) => {
 
   // Get agents for this client
   const clientAgents = client.agents
-    .map(agentId => AGENTS[agentId])
+    .map(agentId => ({ id: agentId, ...AGENTS[agentId] }))
     .filter(agent => agent); // Filter out any undefined agents
 
   if (clientAgents.length === 0) {
@@ -176,7 +121,7 @@ app.get('/api/clients/agents', verifyToken, (req, res) => {
   }
 
   const clientAgents = client.agents
-    .map(agentId => AGENTS[agentId])
+    .map(agentId => ({ id: agentId, ...AGENTS[agentId] }))
     .filter(agent => agent);
 
   res.json(clientAgents);

@@ -32,23 +32,39 @@
       </div>
     </div>
 
-    <!-- Call Status Panel -->
-    <div id="callStatus" class="call-status">
-      <div class="call-status-header">
-        <h3 id="callStatusTitle">Call Active</h3>
-        <div class="status-indicator"></div>
-      </div>
-      <div id="callTranscript" class="call-transcript"></div>
-      <div class="call-actions">
-        <button class="end-call-button" onclick="endCall()">End Call</button>
-      </div>
-    </div>
-
     <!-- Agents Grid -->
     <div id="agentsContainer" class="agents-grid">
       <div style="text-align: center; width: 100%;">
         <p>Loading agents...</p>
       </div>
+    </div>
+  </div>
+
+  <!-- Call Sidebar (Side Drawer) -->
+  <div id="callSidebar" class="call-sidebar">
+    <div class="call-sidebar-header">
+      <h2 id="sidebarAgentName">Agent Call</h2>
+      <button class="sidebar-close-button" onclick="closeSidebar()">×</button>
+    </div>
+    <div class="call-sidebar-content">
+      <!-- Status Chip (overlays top-right) -->
+      <div class="status-chip">
+        <div class="status-dot" id="statusDot"></div>
+        <span id="callStatusText">Ready to start call</span>
+      </div>
+
+      <!-- Live Transcription (fills entire space) -->
+      <div class="transcription-section">
+        <div id="callTranscript" class="call-transcript">
+          <p class="transcript-placeholder">Waiting for conversation...</p>
+        </div>
+      </div>
+
+      <!-- Vapi Button Container (positioned absolutely at bottom-left) -->
+      <div id="vapiButtonContainer" class="vapi-button-container"></div>
+
+      <!-- End Call Button (positioned absolutely at bottom-right) -->
+      <button class="end-call-btn" onclick="endCall()" style="display: none;" id="endCallBtn">End Call</button>
     </div>
   </div>
 

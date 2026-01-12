@@ -523,3 +523,257 @@ textarea {
     max-width: none;
   }
 }
+
+/* Call Sidebar */
+.call-sidebar {
+  position: fixed;
+  right: -400px;
+  top: 0;
+  width: 400px;
+  height: 100vh;
+  background: white;
+  box-shadow: -4px 0 20px rgba(0, 0, 0, 0.1);
+  transition: right 0.3s ease;
+  z-index: 999;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.call-sidebar.open {
+  right: 0;
+}
+
+.call-sidebar-header {
+  background: var(--primary);
+  color: white;
+  padding: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 2px solid var(--primary-dark);
+}
+
+.call-sidebar-header h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.sidebar-close-button {
+  background: none;
+  border: none;
+  color: white;
+  font-size: 28px;
+  cursor: pointer;
+  padding: 0;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s;
+}
+
+.sidebar-close-button:hover {
+  transform: scale(1.1);
+}
+
+.call-sidebar-content {
+  flex: 1;
+  overflow: hidden;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.status-chip {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  background: white;
+  border: 2px solid var(--primary);
+  border-radius: 20px;
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--primary);
+  z-index: 50;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  white-space: nowrap;
+}
+
+.call-status-panel {
+  background: var(--gray-50);
+  border-radius: var(--border-radius);
+  padding: 15px;
+  margin-bottom: 20px;
+}
+
+.call-status-indicator {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.status-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #999;
+  animation: none;
+}
+
+.status-dot.active {
+  background: var(--success);
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.6;
+  }
+}
+
+#callStatusText {
+  font-size: 14px;
+  color: var(--gray-700);
+  font-weight: 500;
+}
+
+/* Vapi button is positioned absolutely, don't include in flex layout */
+#vapiButtonContainer {
+  position: absolute;
+  bottom: 20px;
+  left: 20px;
+  width: 56px;
+  height: 56px;
+}
+
+.start-call-btn,
+.end-call-btn {
+  flex: 1;
+  padding: 12px 20px;
+  border: none;
+  border-radius: var(--border-radius);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.start-call-btn {
+  background: var(--success);
+  color: white;
+}
+
+.start-call-btn:hover {
+  background: #059669;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+}
+
+.start-call-btn:disabled {
+  background: var(--gray-400);
+  cursor: not-allowed;
+  transform: none;
+}
+
+.end-call-btn {
+  background: var(--danger);
+  color: white;
+}
+
+.end-call-btn:hover {
+  background: #dc2626;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+}
+
+.transcription-section {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+  padding-top: 70px;
+}
+
+.call-transcript {
+  flex: 1;
+  background: var(--gray-50);
+  border: 1px solid var(--gray-200);
+  border-radius: var(--border-radius);
+  padding: 15px;
+  overflow-y: auto;
+  font-size: 13px;
+  line-height: 1.6;
+  min-height: 600px;
+}
+
+.vapi-button-container {
+  position: absolute;
+  bottom: 20px;
+  left: 20px;
+  width: 56px;
+  height: 56px;
+  z-index: 20;
+}
+
+.end-call-btn {
+  position: absolute;
+  bottom: 20px;
+  right: 20px;
+  width: auto;
+  z-index: 20;
+}
+
+.transcript-placeholder {
+  color: var(--gray-400);
+  margin: 0;
+  text-align: center;
+  padding-top: 20px;
+}
+
+.transcript-line {
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  word-wrap: break-word;
+}
+
+.transcript-line.user {
+  background: #dbeafe;
+  color: #1e40af;
+  text-align: right;
+  margin-left: 20px;
+}
+
+.transcript-line.assistant {
+  background: #dcfce7;
+  color: #166534;
+  margin-right: 20px;
+}
+
+/* Hide any default Vapi button that appears outside the container - we'll move it to sidebar */
+/* Only hide if NOT inside #vapiButtonContainer */
+body > [aria-label*="vapi"],
+body > [role="button"][aria-label*="call"],
+body > .vapi-floating-button {
+  display: none !important;
+}
+
+/* Responsive sidebar for smaller screens */
+@media (max-width: 768px) {
+  .call-sidebar {
+    width: 100%;
+    right: -100%;
+  }
+}
